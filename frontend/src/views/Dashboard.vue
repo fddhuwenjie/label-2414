@@ -1,6 +1,5 @@
 <template>
   <div class="dashboard">
-    <!-- Toast 提示 -->
     <Transition name="toast">
       <div v-if="showToast" class="toast">
         <span class="toast-icon">🚧</span>
@@ -13,24 +12,33 @@
           <span class="logo-icon">🏘️</span>
           <h1 class="logo">智能社区服务平台</h1>
         </div>
-        <div class="user-info">
-          <div class="user-avatar">
-            {{ (userStore.user?.realName || userStore.user?.username || '用户').charAt(0) }}
-          </div>
-          <div class="user-details">
-            <span class="user-name">{{ userStore.user?.realName || userStore.user?.username }}</span>
-            <span class="user-role">{{ userStore.roleLabel }}</span>
-          </div>
-          <button @click="handleLogout" class="btn btn-outline btn-sm">
-            <span class="btn-icon-text">🚪</span>
-            退出
+        <div class="header-right">
+          <button class="notification-btn" @click="goToNotifications">
+            <span class="notification-icon">🔔</span>
+            <Transition name="badge">
+              <span v-if="notificationStore.unreadCount > 0" class="notification-badge">
+                {{ notificationStore.unreadCount > 99 ? '99+' : notificationStore.unreadCount }}
+              </span>
+            </Transition>
           </button>
+          <div class="user-info">
+            <div class="user-avatar">
+              {{ (userStore.user?.realName || userStore.user?.username || '用户').charAt(0) }}
+            </div>
+            <div class="user-details">
+              <span class="user-name">{{ userStore.user?.realName || userStore.user?.username }}</span>
+              <span class="user-role">{{ userStore.roleLabel }}</span>
+            </div>
+            <button @click="handleLogout" class="btn btn-outline btn-sm">
+              <span class="btn-icon-text">🚪</span>
+              退出
+            </button>
+          </div>
         </div>
       </div>
     </header>
 
     <main class="dashboard-main">
-      <!-- 欢迎卡片 -->
       <div class="welcome-section animate-fade-in-up">
         <div class="welcome-card">
           <div class="welcome-content">
@@ -59,10 +67,10 @@
               </div>
             </div>
             <div class="stat-item">
-              <span class="stat-icon">✨</span>
+              <span class="stat-icon">🔔</span>
               <div class="stat-info">
-                <span class="stat-value">正常</span>
-                <span class="stat-label">账号状态</span>
+                <span class="stat-value">{{ notificationStore.unreadCount }}</span>
+                <span class="stat-label">未读通知</span>
               </div>
             </div>
           </div>
@@ -70,7 +78,6 @@
       </div>
 
       <div class="content-grid">
-        <!-- 功能入口 -->
         <div class="section-card animate-fade-in-up" style="animation-delay: 0.1s">
           <div class="section-header">
             <h3 class="section-title">
@@ -80,7 +87,7 @@
           </div>
           <div class="feature-grid">
             <template v-if="userStore.userRole === 'RESIDENT'">
-              <div class="feature-card" v-for="feature in residentFeatures" :key="feature.name" @click="showFeatureToast(feature.name)">
+              <div class="feature-card" v-for="feature in residentFeatures" :key="feature.name" @click="handleFeatureClick(feature)">
                 <div class="feature-icon-wrapper" :style="{ background: feature.gradient }">
                   <span class="feature-icon">{{ feature.icon }}</span>
                 </div>
@@ -90,7 +97,7 @@
             </template>
 
             <template v-else-if="userStore.userRole === 'ADMIN'">
-              <div class="feature-card" v-for="feature in adminFeatures" :key="feature.name" @click="showFeatureToast(feature.name)">
+              <div class="feature-card" v-for="feature in adminFeatures" :key="feature.name" @click="handleFeatureClick(feature)">
                 <div class="feature-icon-wrapper" :style="{ background: feature.gradient }">
                   <span class="feature-icon">{{ feature.icon }}</span>
                 </div>
@@ -100,7 +107,7 @@
             </template>
 
             <template v-else-if="userStore.userRole === 'PROVIDER'">
-              <div class="feature-card" v-for="feature in providerFeatures" :key="feature.name" @click="showFeatureToast(feature.name)">
+              <div class="feature-card" v-for="feature in providerFeatures" :key="feature.name" @click="handleFeatureClick(feature)">
                 <div class="feature-icon-wrapper" :style="{ background: feature.gradient }">
                   <span class="feature-icon">{{ feature.icon }}</span>
                 </div>
@@ -111,7 +118,6 @@
           </div>
         </div>
 
-        <!-- 账号信息 -->
         <div class="section-card animate-fade-in-up" style="animation-delay: 0.2s">
           <div class="section-header">
             <h3 class="section-title">
@@ -151,7 +157,6 @@
           </div>
         </div>
 
-        <!-- 服务商特有信息 -->
         <div v-if="userStore.userRole === 'PROVIDER'" class="section-card provider-card animate-fade-in-up" style="animation-delay: 0.3s">
           <div class="section-header">
             <h3 class="section-title">
@@ -182,10 +187,13 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useUserStore } from '../stores/user'
+import { useNotificationStore } from '../stores/notification'
+import router from '../router'
 
 const userStore = useUserStore()
+const notificationStore = useNotificationStore()
 
 const showToast = ref(false)
 const toastMessage = ref('')
@@ -198,18 +206,30 @@ function showFeatureToast(featureName) {
   }, 2000)
 }
 
+function handleFeatureClick(feature) {
+  if (feature.route) {
+    router.push(feature.route)
+  } else {
+    showFeatureToast(feature.name)
+  }
+}
+
+function goToNotifications() {
+  router.push('/notifications')
+}
+
 const residentFeatures = [
   { icon: '🏠', name: '我的房屋', desc: '查看房屋信息', gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
   { icon: '📋', name: '报修申请', desc: '提交维修请求', gradient: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' },
   { icon: '💰', name: '缴费中心', desc: '物业费用缴纳', gradient: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' },
-  { icon: '📢', name: '社区公告', desc: '查看最新通知', gradient: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)' }
+  { icon: '📢', name: '社区公告', desc: '查看最新通知', gradient: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)', route: '/notifications' }
 ]
 
 const adminFeatures = [
   { icon: '👥', name: '居民管理', desc: '管理社区居民', gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
   { icon: '🔧', name: '报修处理', desc: '处理维修工单', gradient: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' },
-  { icon: '📊', name: '数据统计', desc: '查看运营数据', gradient: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' },
-  { icon: '📝', name: '公告发布', desc: '发布社区公告', gradient: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)' }
+  { icon: '📊', name: '公告统计', desc: '查看公告统计', gradient: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)', route: '/announcement-stats' },
+  { icon: '📝', name: '公告发布', desc: '发布社区公告', gradient: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)', route: '/announcement-create' }
 ]
 
 const providerFeatures = [
@@ -243,8 +263,17 @@ function getCurrentDate() {
 }
 
 function handleLogout() {
+  notificationStore.stopPolling()
   userStore.logout()
 }
+
+onMounted(() => {
+  notificationStore.startPolling(30000)
+})
+
+onUnmounted(() => {
+  notificationStore.stopPolling()
+})
 </script>
 
 <style scoped>
@@ -253,7 +282,6 @@ function handleLogout() {
   background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
 }
 
-/* Header */
 .dashboard-header {
   background: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(20px);
@@ -280,6 +308,12 @@ function handleLogout() {
   gap: 0.75rem;
 }
 
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
 .logo-icon {
   font-size: 1.75rem;
 }
@@ -292,6 +326,57 @@ function handleLogout() {
   -webkit-text-fill-color: transparent;
   background-clip: text;
   letter-spacing: -0.02em;
+}
+
+.notification-btn {
+  position: relative;
+  background: var(--background-color);
+  border: none;
+  border-radius: var(--radius-lg);
+  padding: 0.625rem;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.notification-btn:hover {
+  background: var(--primary-light);
+  transform: scale(1.05);
+}
+
+.notification-icon {
+  font-size: 1.25rem;
+}
+
+.notification-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  color: white;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.4);
+}
+
+.badge-enter-active,
+.badge-leave-active {
+  transition: all 0.3s ease;
+}
+
+.badge-enter-from,
+.badge-leave-to {
+  opacity: 0;
+  transform: scale(0);
 }
 
 .user-info {
@@ -338,14 +423,12 @@ function handleLogout() {
   margin-right: 0.25rem;
 }
 
-/* Main Content */
 .dashboard-main {
   max-width: 1280px;
   margin: 0 auto;
   padding: 2rem;
 }
 
-/* Welcome Section */
 .welcome-section {
   margin-bottom: 2rem;
 }
@@ -443,14 +526,12 @@ function handleLogout() {
   opacity: 0.8;
 }
 
-/* Content Grid */
 .content-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
   gap: 1.5rem;
 }
 
-/* Section Card */
 .section-card {
   background: white;
   border-radius: var(--radius-xl);
@@ -479,7 +560,6 @@ function handleLogout() {
   font-size: 1.125rem;
 }
 
-/* Feature Grid */
 .feature-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -531,7 +611,6 @@ function handleLogout() {
   color: var(--text-secondary);
 }
 
-/* Info List */
 .info-list {
   display: flex;
   flex-direction: column;
@@ -585,7 +664,6 @@ function handleLogout() {
   color: var(--primary-color);
 }
 
-/* Provider Card */
 .provider-card {
   background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
   border-color: #fcd34d;
@@ -599,13 +677,11 @@ function handleLogout() {
   background: rgba(255, 255, 255, 0.9);
 }
 
-/* Animations */
 @keyframes float {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-10px); }
 }
 
-/* Toast */
 .toast {
   position: fixed;
   top: 80px;
@@ -638,7 +714,6 @@ function handleLogout() {
   transform: translateX(-50%) translateY(-20px);
 }
 
-/* Responsive */
 @media (max-width: 768px) {
   .header-content {
     padding: 0.75rem 1rem;

@@ -23,6 +23,24 @@ const routes = [
     name: 'Dashboard',
     component: () => import('../views/Dashboard.vue'),
     meta: { requiresAuth: true }
+  },
+  {
+    path: '/notifications',
+    name: 'Notifications',
+    component: () => import('../views/NotificationCenter.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/announcement-create',
+    name: 'AnnouncementCreate',
+    component: () => import('../views/AnnouncementCreate.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/announcement-stats',
+    name: 'AnnouncementStats',
+    component: () => import('../views/AnnouncementStats.vue'),
+    meta: { requiresAuth: true }
   }
 ]
 

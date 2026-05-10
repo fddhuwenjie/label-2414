@@ -13,6 +13,8 @@ CREATE DATABASE IF NOT EXISTS smart_community
 USE smart_community;
 
 -- Drop existing tables if they exist
+DROP TABLE IF EXISTS notifications;
+DROP TABLE IF EXISTS announcements;
 DROP TABLE IF EXISTS user_sessions;
 DROP TABLE IF EXISTS users;
 
@@ -64,3 +66,35 @@ INSERT INTO users (username, password, email, phone, real_name, role, status, ad
 
 -- Update provider with company info
 UPDATE users SET company_name = '智慧家政服务有限公司', service_type = '家政服务' WHERE username = 'provider';
+
+-- Create announcements table
+CREATE TABLE announcements (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '公告ID',
+    title VARCHAR(200) NOT NULL COMMENT '公告标题',
+    content TEXT NOT NULL COMMENT '公告正文',
+    urgency ENUM('LOW', 'MEDIUM', 'HIGH', 'URGENT') NOT NULL DEFAULT 'MEDIUM' COMMENT '紧急程度：低/中/高/紧急',
+    target_roles VARCHAR(100) NOT NULL COMMENT '目标角色（逗号分隔）',
+    created_by BIGINT NOT NULL COMMENT '创建人ID',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_created_by (created_by),
+    INDEX idx_created_at (created_at),
+    INDEX idx_urgency (urgency)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='社区公告表';
+
+-- Create notifications table
+CREATE TABLE notifications (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '通知ID',
+    user_id BIGINT NOT NULL COMMENT '用户ID',
+    announcement_id BIGINT NOT NULL COMMENT '关联公告ID',
+    is_read TINYINT DEFAULT 0 COMMENT '是否已读：0-未读，1-已读',
+    read_at TIMESTAMP NULL COMMENT '阅读时间',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (announcement_id) REFERENCES announcements(id) ON DELETE CASCADE,
+    INDEX idx_user_id (user_id),
+    INDEX idx_announcement_id (announcement_id),
+    INDEX idx_is_read (is_read),
+    UNIQUE KEY uniq_user_announcement (user_id, announcement_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户通知表';
