@@ -14,6 +14,12 @@
           <h1 class="logo">智能社区服务平台</h1>
         </div>
         <div class="user-info">
+          <button class="btn btn-ghost notification-bell" @click="router.push('/notifications')">
+            🔔
+            <span v-if="notificationStore.unreadCount > 0" class="notification-badge">
+              {{ notificationStore.unreadCount > 99 ? '99+' : notificationStore.unreadCount }}
+            </span>
+          </button>
           <div class="user-avatar">
             {{ (userStore.user?.realName || userStore.user?.username || '用户').charAt(0) }}
           </div>
@@ -80,7 +86,7 @@
           </div>
           <div class="feature-grid">
             <template v-if="userStore.userRole === 'RESIDENT'">
-              <div class="feature-card" v-for="feature in residentFeatures" :key="feature.name" @click="showFeatureToast(feature.name)">
+              <div class="feature-card" v-for="feature in residentFeatures" :key="feature.name" @click="handleFeatureClick(feature)">
                 <div class="feature-icon-wrapper" :style="{ background: feature.gradient }">
                   <span class="feature-icon">{{ feature.icon }}</span>
                 </div>
@@ -90,7 +96,7 @@
             </template>
 
             <template v-else-if="userStore.userRole === 'ADMIN'">
-              <div class="feature-card" v-for="feature in adminFeatures" :key="feature.name" @click="showFeatureToast(feature.name)">
+              <div class="feature-card" v-for="feature in adminFeatures" :key="feature.name" @click="handleFeatureClick(feature)">
                 <div class="feature-icon-wrapper" :style="{ background: feature.gradient }">
                   <span class="feature-icon">{{ feature.icon }}</span>
                 </div>
@@ -100,7 +106,7 @@
             </template>
 
             <template v-else-if="userStore.userRole === 'PROVIDER'">
-              <div class="feature-card" v-for="feature in providerFeatures" :key="feature.name" @click="showFeatureToast(feature.name)">
+              <div class="feature-card" v-for="feature in providerFeatures" :key="feature.name" @click="handleFeatureClick(feature)">
                 <div class="feature-icon-wrapper" :style="{ background: feature.gradient }">
                   <span class="feature-icon">{{ feature.icon }}</span>
                 </div>
@@ -182,10 +188,14 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
+import { useNotificationStore } from '../stores/notification'
 
 const userStore = useUserStore()
+const notificationStore = useNotificationStore()
+const router = useRouter()
 
 const showToast = ref(false)
 const toastMessage = ref('')
@@ -199,25 +209,33 @@ function showFeatureToast(featureName) {
 }
 
 const residentFeatures = [
-  { icon: '🏠', name: '我的房屋', desc: '查看房屋信息', gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
-  { icon: '📋', name: '报修申请', desc: '提交维修请求', gradient: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' },
-  { icon: '💰', name: '缴费中心', desc: '物业费用缴纳', gradient: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' },
-  { icon: '📢', name: '社区公告', desc: '查看最新通知', gradient: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)' }
+  { icon: '🏠', name: '我的房屋', desc: '查看房屋信息', gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', route: null },
+  { icon: '📋', name: '报修申请', desc: '提交维修请求', gradient: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)', route: null },
+  { icon: '💰', name: '缴费中心', desc: '物业费用缴纳', gradient: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)', route: null },
+  { icon: '📢', name: '社区公告', desc: '查看最新通知', gradient: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)', route: '/notifications' }
 ]
 
 const adminFeatures = [
-  { icon: '👥', name: '居民管理', desc: '管理社区居民', gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
-  { icon: '🔧', name: '报修处理', desc: '处理维修工单', gradient: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' },
-  { icon: '📊', name: '数据统计', desc: '查看运营数据', gradient: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' },
-  { icon: '📝', name: '公告发布', desc: '发布社区公告', gradient: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)' }
+  { icon: '👥', name: '居民管理', desc: '管理社区居民', gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', route: null },
+  { icon: '🔧', name: '报修处理', desc: '处理维修工单', gradient: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)', route: null },
+  { icon: '📊', name: '数据统计', desc: '查看运营数据', gradient: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)', route: null },
+  { icon: '📝', name: '公告发布', desc: '发布社区公告', gradient: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)', route: '/announcement/publish' }
 ]
 
 const providerFeatures = [
-  { icon: '📦', name: '服务订单', desc: '查看服务订单', gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
-  { icon: '⭐', name: '服务评价', desc: '查看用户评价', gradient: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' },
-  { icon: '💼', name: '服务管理', desc: '管理服务项目', gradient: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' },
-  { icon: '📈', name: '收益统计', desc: '查看收益报表', gradient: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)' }
+  { icon: '📦', name: '服务订单', desc: '查看服务订单', gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', route: null },
+  { icon: '⭐', name: '服务评价', desc: '查看用户评价', gradient: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)', route: null },
+  { icon: '�', name: '社区公告', desc: '查看最新通知', gradient: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)', route: '/notifications' },
+  { icon: '📈', name: '收益统计', desc: '查看收益报表', gradient: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)', route: null }
 ]
+
+function handleFeatureClick(feature) {
+  if (feature.route) {
+    router.push(feature.route)
+  } else {
+    showFeatureToast(feature.name)
+  }
+}
 
 function getGreeting() {
   const hour = new Date().getHours()
@@ -243,8 +261,19 @@ function getCurrentDate() {
 }
 
 function handleLogout() {
+  notificationStore.stopPolling()
   userStore.logout()
 }
+
+onMounted(() => {
+  if (userStore.isLoggedIn) {
+    notificationStore.startPolling()
+  }
+})
+
+onUnmounted(() => {
+  notificationStore.stopPolling()
+})
 </script>
 
 <style scoped>
@@ -298,6 +327,41 @@ function handleLogout() {
   display: flex;
   align-items: center;
   gap: 1rem;
+}
+
+.notification-bell {
+  position: relative;
+  font-size: 1.25rem;
+  padding: 0.5rem;
+  border-radius: 50%;
+  transition: all var(--transition-fast);
+}
+
+.notification-bell:hover {
+  background: var(--primary-light);
+}
+
+.notification-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: var(--danger-color);
+  color: white;
+  font-size: 0.625rem;
+  font-weight: 700;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  animation: badgePulse 2s ease-in-out infinite;
+}
+
+@keyframes badgePulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
 }
 
 .user-avatar {
