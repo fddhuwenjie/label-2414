@@ -72,6 +72,26 @@
         <url-pattern>/api/user/*</url-pattern>
     </servlet-mapping>
 
+    <!-- Announcement Servlet -->
+    <servlet>
+        <servlet-name>AnnouncementServlet</servlet-name>
+        <servlet-class>com.smartcommunity.servlet.AnnouncementServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>AnnouncementServlet</servlet-name>
+        <url-pattern>/api/announcement/*</url-pattern>
+    </servlet-mapping>
+
+    <!-- Notification Servlet -->
+    <servlet>
+        <servlet-name>NotificationServlet</servlet-name>
+        <servlet-class>com.smartcommunity.servlet.NotificationServlet</servlet-class>
+    </servlet>
+    <servlet-mapping>
+        <servlet-name>NotificationServlet</servlet-name>
+        <url-pattern>/api/notification/*</url-pattern>
+    </servlet-mapping>
+
     <!-- Session Configuration -->
     <session-config>
         <session-timeout>30</session-timeout>
