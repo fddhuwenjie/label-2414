@@ -13,6 +13,8 @@ CREATE DATABASE IF NOT EXISTS smart_community
 USE smart_community;
 
 -- Drop existing tables if they exist
+DROP TABLE IF EXISTS notifications;
+DROP TABLE IF EXISTS announcements;
 DROP TABLE IF EXISTS user_sessions;
 DROP TABLE IF EXISTS users;
 
@@ -64,3 +66,35 @@ INSERT INTO users (username, password, email, phone, real_name, role, status, ad
 
 -- Update provider with company info
 UPDATE users SET company_name = '智慧家政服务有限公司', service_type = '家政服务' WHERE username = 'provider';
+
+-- Create announcements table
+CREATE TABLE announcements (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '公告ID',
+    title VARCHAR(200) NOT NULL COMMENT '公告标题',
+    content TEXT NOT NULL COMMENT '公告正文',
+    urgency ENUM('NORMAL', 'IMPORTANT', 'URGENT') NOT NULL DEFAULT 'NORMAL' COMMENT '紧急程度：普通/重要/紧急',
+    target_role ENUM('RESIDENT', 'PROVIDER', 'ALL') NOT NULL DEFAULT 'ALL' COMMENT '目标角色：居民/服务商/全部',
+    author_id BIGINT NOT NULL COMMENT '发布者ID',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_author_id (author_id),
+    INDEX idx_target_role (target_role),
+    INDEX idx_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='社区公告表';
+
+-- Create notifications table
+CREATE TABLE notifications (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '通知ID',
+    announcement_id BIGINT NOT NULL COMMENT '关联公告ID',
+    user_id BIGINT NOT NULL COMMENT '接收用户ID',
+    is_read TINYINT NOT NULL DEFAULT 0 COMMENT '是否已读：0-未读，1-已读',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    read_at TIMESTAMP NULL COMMENT '已读时间',
+    FOREIGN KEY (announcement_id) REFERENCES announcements(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_user_id (user_id),
+    INDEX idx_announcement_id (announcement_id),
+    INDEX idx_is_read (is_read),
+    INDEX idx_user_read (user_id, is_read)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='通知记录表';

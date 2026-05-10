@@ -23,6 +23,24 @@ const routes = [
     name: 'Dashboard',
     component: () => import('../views/Dashboard.vue'),
     meta: { requiresAuth: true }
+  },
+  {
+    path: '/notifications',
+    name: 'NotificationCenter',
+    component: () => import('../views/NotificationCenter.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/announcement/publish',
+    name: 'AnnouncementPublish',
+    component: () => import('../views/AnnouncementPublish.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true }
+  },
+  {
+    path: '/announcement/stats/:id',
+    name: 'AnnouncementStats',
+    component: () => import('../views/AnnouncementStats.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true }
   }
 ]
 
@@ -45,6 +63,12 @@ router.beforeEach(async (to, from, next) => {
         return
       }
     }
+  }
+
+  // 如果需要管理员权限
+  if (to.meta.requiresAdmin && userStore.userRole !== 'ADMIN') {
+    next('/dashboard')
+    return
   }
 
   // 如果是访客页面且已登录

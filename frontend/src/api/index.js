@@ -52,4 +52,21 @@ export const userApi = {
   updateProfile: (data) => api.put('/user/profile', data)
 }
 
+// Announcement API
+export const announcementApi = {
+  publish: (data) => api.post('/announcement/publish', data),
+  list: () => api.get('/announcement/list'),
+  my: () => api.get('/announcement/my'),
+  detail: (id) => api.get(`/announcement/${id}`),
+  stats: (id) => api.get(`/announcement/stats/${id}`)
+}
+
+// Notification API
+export const notificationApi = {
+  list: (params) => api.get('/notification/list', { params }),
+  unreadCount: () => api.get('/notification/unread-count'),
+  markAsRead: (id) => api.put(`/notification/read/${id}`),
+  markAllAsRead: () => api.put('/notification/read-all')
+}
+
 export default api
