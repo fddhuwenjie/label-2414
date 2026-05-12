@@ -14,6 +14,12 @@
           <h1 class="logo">智能社区服务平台</h1>
         </div>
         <div class="user-info">
+          <div class="notification-icon" @click="goToNotifications">
+            <span class="bell-icon">🔔</span>
+            <span v-if="notificationStore.hasUnread" class="notification-badge">
+              {{ notificationStore.displayCount }}
+            </span>
+          </div>
           <div class="user-avatar">
             {{ (userStore.user?.realName || userStore.user?.username || '用户').charAt(0) }}
           </div>
@@ -80,7 +86,7 @@
           </div>
           <div class="feature-grid">
             <template v-if="userStore.userRole === 'RESIDENT'">
-              <div class="feature-card" v-for="feature in residentFeatures" :key="feature.name" @click="showFeatureToast(feature.name)">
+              <div class="feature-card" v-for="feature in residentFeatures" :key="feature.name" @click="feature.action ? feature.action() : showFeatureToast(feature.name)">
                 <div class="feature-icon-wrapper" :style="{ background: feature.gradient }">
                   <span class="feature-icon">{{ feature.icon }}</span>
                 </div>
@@ -90,7 +96,7 @@
             </template>
 
             <template v-else-if="userStore.userRole === 'ADMIN'">
-              <div class="feature-card" v-for="feature in adminFeatures" :key="feature.name" @click="showFeatureToast(feature.name)">
+              <div class="feature-card" v-for="feature in adminFeatures" :key="feature.name" @click="feature.action ? feature.action() : showFeatureToast(feature.name)">
                 <div class="feature-icon-wrapper" :style="{ background: feature.gradient }">
                   <span class="feature-icon">{{ feature.icon }}</span>
                 </div>
@@ -100,7 +106,7 @@
             </template>
 
             <template v-else-if="userStore.userRole === 'PROVIDER'">
-              <div class="feature-card" v-for="feature in providerFeatures" :key="feature.name" @click="showFeatureToast(feature.name)">
+              <div class="feature-card" v-for="feature in providerFeatures" :key="feature.name" @click="feature.action ? feature.action() : showFeatureToast(feature.name)">
                 <div class="feature-icon-wrapper" :style="{ background: feature.gradient }">
                   <span class="feature-icon">{{ feature.icon }}</span>
                 </div>
@@ -183,9 +189,13 @@
 
 <script setup>
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { useUserStore } from '../stores/user'
+import { useNotificationStore } from '../stores/notification'
 
+const router = useRouter()
 const userStore = useUserStore()
+const notificationStore = useNotificationStore()
 
 const showToast = ref(false)
 const toastMessage = ref('')
@@ -202,14 +212,14 @@ const residentFeatures = [
   { icon: '🏠', name: '我的房屋', desc: '查看房屋信息', gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
   { icon: '📋', name: '报修申请', desc: '提交维修请求', gradient: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' },
   { icon: '💰', name: '缴费中心', desc: '物业费用缴纳', gradient: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' },
-  { icon: '📢', name: '社区公告', desc: '查看最新通知', gradient: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)' }
+  { icon: '📢', name: '社区公告', desc: '查看最新通知', gradient: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)', action: goToNotifications }
 ]
 
 const adminFeatures = [
   { icon: '👥', name: '居民管理', desc: '管理社区居民', gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' },
   { icon: '🔧', name: '报修处理', desc: '处理维修工单', gradient: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' },
   { icon: '📊', name: '数据统计', desc: '查看运营数据', gradient: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' },
-  { icon: '📝', name: '公告发布', desc: '发布社区公告', gradient: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)' }
+  { icon: '📝', name: '公告发布', desc: '发布社区公告', gradient: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)', action: goToAnnouncementManage }
 ]
 
 const providerFeatures = [
@@ -240,6 +250,18 @@ function getRoleEmoji() {
 function getCurrentDate() {
   const now = new Date()
   return `${now.getMonth() + 1}月${now.getDate()}日`
+}
+
+function goToNotifications() {
+  router.push('/notifications')
+}
+
+function goToAnnouncementPublish() {
+  router.push('/announcement/publish')
+}
+
+function goToAnnouncementManage() {
+  router.push('/announcement/manage')
 }
 
 function handleLogout() {
@@ -298,6 +320,46 @@ function handleLogout() {
   display: flex;
   align-items: center;
   gap: 1rem;
+}
+
+.notification-icon {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--background-color);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.notification-icon:hover {
+  background: var(--primary-light);
+  transform: scale(1.05);
+}
+
+.bell-icon {
+  font-size: 1.25rem;
+}
+
+.notification-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  background: #ef4444;
+  color: white;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid white;
 }
 
 .user-avatar {

@@ -23,6 +23,18 @@ const routes = [
     name: 'Dashboard',
     component: () => import('../views/Dashboard.vue'),
     meta: { requiresAuth: true }
+  },
+  {
+    path: '/notifications',
+    name: 'Notifications',
+    component: () => import('../views/NotificationCenter.vue'),
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/announcement/manage',
+    name: 'AnnouncementManage',
+    component: () => import('../views/AnnouncementManage.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true }
   }
 ]
 
@@ -44,6 +56,12 @@ router.beforeEach(async (to, from, next) => {
         next('/login')
         return
       }
+    }
+
+    // 如果需要管理员权限
+    if (to.meta.requiresAdmin && userStore.userRole !== 'ADMIN') {
+      next('/dashboard')
+      return
     }
   }
 
