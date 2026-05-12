@@ -190,6 +190,42 @@ public class UserDao {
     }
 
     /**
+     * 根据角色列表获取用户ID列表
+     */
+    public List<Long> findUserIdsByRoles(List<String> roles) {
+        List<Long> userIds = new ArrayList<>();
+        if (roles == null || roles.isEmpty()) {
+            return userIds;
+        }
+        
+        StringBuilder sql = new StringBuilder("SELECT id FROM users WHERE status = 1 AND role IN (");
+        for (int i = 0; i < roles.size(); i++) {
+            if (i > 0) {
+                sql.append(", ");
+            }
+            sql.append("?");
+        }
+        sql.append(")");
+        
+        try (Connection conn = DatabaseUtil.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql.toString())) {
+            
+            for (int i = 0; i < roles.size(); i++) {
+                stmt.setString(i + 1, roles.get(i));
+            }
+            
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    userIds.add(rs.getLong("id"));
+                }
+            }
+        } catch (SQLException e) {
+            logger.error("Error finding user ids by roles: {}", roles, e);
+        }
+        return userIds;
+    }
+
+    /**
      * 将ResultSet映射为User对象
      */
     private User mapResultSetToUser(ResultSet rs) throws SQLException {

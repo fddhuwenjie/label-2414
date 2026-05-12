@@ -37,7 +37,7 @@ services:
     container_name: smart-community-backend
     restart: always
     ports:
-      - "8080:8080"
+      - "8414:8080"
     environment:
       DB_HOST: mysql
       DB_PORT: 3306
@@ -57,7 +57,7 @@ services:
     container_name: smart-community-frontend
     restart: always
     ports:
-      - "8081:80"
+      - "8415:80"
     depends_on:
       - backend
     networks:

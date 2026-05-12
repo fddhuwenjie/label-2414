@@ -30,7 +30,11 @@ public class AuthenticationFilter implements Filter {
 
     // 需要管理员权限的路径
     private static final List<String> ADMIN_PATHS = Arrays.asList(
-            "/api/admin"
+            "/api/admin",
+            "/api/announcement/publish",
+            "/api/announcement/revoke",
+            "/api/announcement/delete",
+            "/api/announcement/stats"
     );
 
     @Override
